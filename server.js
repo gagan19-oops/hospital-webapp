@@ -48,10 +48,15 @@ const sessionStoreConfig = {
   password: process.env.DB_PASSWORD || "",
   database: process.env.DB_NAME || "hospital_db",
 };
+
+
 if (process.env.DB_SSL === "true") {
-  sessionStoreConfig.ssl = process.env.DB_SSL_CA_PATH
-    ? { ca: fs.readFileSync(process.env.DB_SSL_CA_PATH) }
-    : { rejectUnauthorized: false };
+  sessionStoreConfig.ssl = {
+    minVersion: "TLSv1.2",
+    ...(process.env.DB_SSL_CA_PATH
+      ? { ca: fs.readFileSync(process.env.DB_SSL_CA_PATH) }
+      : {}),
+  };
 }
 const sessionStore = new MySQLStore(sessionStoreConfig);
 
