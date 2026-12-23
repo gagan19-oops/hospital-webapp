@@ -26,14 +26,14 @@ const poolConfig = {
 // via .env - leave DB_SSL unset for local development.
 
 
-if (process.env.DB_SSL === "true") {
-  poolConfig.ssl = {
-    minVersion: "TLSv1.2",
-    ...(process.env.DB_SSL_CA_PATH
-      ? { ca: fs.readFileSync(process.env.DB_SSL_CA_PATH) }
-      : {}),
-  };
-}
+
+// TiDB Cloud public endpoint requires secure TLS connections.
+poolConfig.ssl = {
+  minVersion: "TLSv1.2",
+  ...(process.env.DB_SSL_CA_PATH
+    ? { ca: fs.readFileSync(process.env.DB_SSL_CA_PATH) }
+    : {}),
+};
 
 const pool = mysql.createPool(poolConfig);
 

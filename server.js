@@ -41,24 +41,31 @@ app.use(express.json());
 // the app's `pool` from db.js - express-mysql-session expects a callback-style
 // mysql2 connection internally, which isn't compatible with our promise-based
 // pool (session writes would silently succeed but reads would silently fail).
-const sessionStoreConfig = {
-  host: process.env.DB_HOST || "localhost",
-  port: process.env.DB_PORT || 3306,
-  user: process.env.DB_USER || "root",
-  password: process.env.DB_PASSWORD || "",
+
+// Create a separate MySQL2 pool for Express sessions.
+// TLS is explicitly enabled for the TiDB Cloud public endpoint.
+
+const mysql2 = require("mysql2");
+
+const sessionDbPool = mysql2.createPool({
+  host: process.env.DB_HOST,
+  port: Number(process.env.DB_PORT || 4000),
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME || "hospital_db",
-};
 
-
-if (process.env.DB_SSL === "true") {
-  sessionStoreConfig.ssl = {
+  ssl: {
     minVersion: "TLSv1.2",
-    ...(process.env.DB_SSL_CA_PATH
-      ? { ca: fs.readFileSync(process.env.DB_SSL_CA_PATH) }
-      : {}),
-  };
-}
-const sessionStore = new MySQLStore(sessionStoreConfig);
+  },
+
+  waitForConnections: true,
+  connectionLimit: 5,
+  queueLimit: 0,
+});
+
+// Pass the configured connection pool separately.
+// This ensures the session store uses the TLS-enabled pool.
+const sessionStore = new MySQLStore({}, sessionDbPool);
 
 app.use(
   session({
