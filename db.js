@@ -24,10 +24,15 @@ const poolConfig = {
 // Managed MySQL hosts (Aiven, PlanetScale, most cloud providers) require an
 // encrypted connection. Local XAMPP/MySQL doesn't need this, so it's opt-in
 // via .env - leave DB_SSL unset for local development.
+
+
 if (process.env.DB_SSL === "true") {
-  poolConfig.ssl = process.env.DB_SSL_CA_PATH
-    ? { ca: fs.readFileSync(process.env.DB_SSL_CA_PATH) }
-    : { rejectUnauthorized: false }; // works without a CA file, but skips cert validation
+  poolConfig.ssl = {
+    minVersion: "TLSv1.2",
+    ...(process.env.DB_SSL_CA_PATH
+      ? { ca: fs.readFileSync(process.env.DB_SSL_CA_PATH) }
+      : {}),
+  };
 }
 
 const pool = mysql.createPool(poolConfig);
